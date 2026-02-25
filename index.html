@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Pi Merchant Global Rate</title>
+    <script src="https://sdk.minepi.com/pi-sdk.js"></script>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background: #f0f2f5; padding: 20px; display: flex; justify-content: center; }
+        .app-container { background: white; width: 100%; max-width: 450px; border-radius: 20px; padding: 25px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); }
+        .header { color: #5e35b1; text-align: center; margin-bottom: 20px; }
+        .currency-box { background: #f8f9fa; border: 1px solid #e0e0e0; border-radius: 12px; padding: 15px; margin-bottom: 15px; }
+        .label { font-size: 0.9rem; color: #666; font-weight: 600; }
+        .value { font-size: 1.4rem; color: #333; font-weight: bold; margin-top: 5px; }
+        input { width: 100%; border: 2px solid #5e35b1; border-radius: 8px; padding: 12px; font-size: 1.2rem; box-sizing: border-box; }
+        .refresh-btn { width: 100%; background: #5e35b1; color: white; border: none; padding: 15px; border-radius: 10px; font-weight: bold; cursor: pointer; transition: 0.3s; }
+        .refresh-btn:hover { background: #4527a0; }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <div class="header">
+        <h2>Pi Live Market Rate</h2>
+        <p id="status" style="font-size: 0.8rem; color: green;">● Connected to Pi Network</p>
+    </div>
+
+    <div class="currency-box">
+        <div class="label">ENTER PI AMOUNT:</div>
+        <input type="number" id="piInput" value="1" oninput="updateAll()">
+    </div>
+
+    <div class="currency-box">
+        <div class="label">UNITED STATES (USD)</div>
+        <div id="usdVal" class="value">$0.00</div>
+    </div>
+
+    <div class="currency-box">
+        <div class="label">INDIA (INR)</div>
+        <div id="inrVal" class="value">₹0.00</div>
+    </div>
+
+    <div class="currency-box">
+        <div class="label">NIGERIA (NGN)</div>
+        <div id="ngnVal" class="value">₦0.00</div>
+    </div>
+
+    <button class="refresh-btn" onclick="fetchLiveRates()">REFRESH LIVE RATES</button>
+</div>
+
+<script>
+    // Initialize Pi SDK
+    const Pi = window.Pi;
+    Pi.init({ version: "2.0", sandbox: false });
+
+    let rates = { pi_usd: 0.16, usd_inr: 90.91, usd_ngn: 1450.00 };
+
+    async function fetchLiveRates() {
+        document.getElementById('status').innerText = "Updating rates...";
+        try {
+            // Fetch Pi to USD from CoinGecko
+            const piRes = await fetch('https://api.coingecko.com/api/v3/simple/price?ids=pi-network&vs_currencies=usd');
+            const piData = await piRes.json();
+            rates.pi_usd = piData['pi-network'].usd;
+
+            // Fetch Fiat Exchange Rates (Using a free open API)
+            const fiatRes = await fetch('https://open.er-api.com/v6/latest/USD');
+            const fiatData = await fiatRes.json();
+            rates.usd_inr = fiatData.rates.INR;
+            rates.usd_ngn = fiatData.rates.NGN;
+
+            document.getElementById('status').innerText = "● Rates Updated Just Now";
+            updateAll();
+        } catch (e) {
+            document.getElementById('status').innerText = "Using Cached Rates (Offline)";
+            updateAll();
+        }
+    }
+
+    function updateAll() {
+        const amount = document.getElementById('piInput').value;
+        
+        const usdTotal = amount * rates.pi_usd;
+        const inrTotal = usdTotal * rates.usd_inr;
+        const ngnTotal = usdTotal * rates.usd_ngn;
+
+        document.getElementById('usdVal').innerText = "$" + usdTotal.toFixed(2);
+        document.getElementById('inrVal').innerText = "₹" + inrTotal.toLocaleString();
+        document.getElementById('ngnVal').innerText = "₦" + ngnTotal.toLocaleString();
+    }
+
+    // Run on startup
+    fetchLiveRates();
+</script>
+
+</body>
+</html>
